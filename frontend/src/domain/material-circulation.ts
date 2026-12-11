@@ -31,7 +31,38 @@ export type Dispatch = {
   references: string[]
   createdAt: string
 }
-export type Docket = { reviews: Review[]; deliveries: Delivery[]; replies: ReplyRecord[]; dispatches: Dispatch[] }
+// 补签档案办理：从原档续办补签时核对的一笔事实（首签日期、补签期限等）。
+export type ResignFact = {
+  id: string
+  label: string
+  source: '原签署' | '补签'
+  sourceId: number
+  date: string
+  correction: { date: string; approved: boolean } | null
+  qualified: boolean
+  scope: Scope
+}
+// 补签事项：挂在原档（归档管理记录）下，关联出具的证明与回传生成的后续审阅。
+export type ResignCase = {
+  id: string
+  documentId: string
+  archiveId: number
+  archiveCode: string
+  counterparty: string
+  facts: ResignFact[]
+  witnesses: string[]
+  notes: string[]
+  certificates: string[]
+  followupReference: string | null
+  createdAt: string
+}
+export type Docket = {
+  reviews: Review[]
+  deliveries: Delivery[]
+  replies: ReplyRecord[]
+  dispatches: Dispatch[]
+  resigns: ResignCase[]
+}
 
 export const samplePacket: Packet = {
   documentId: 'HT-041', revision: 'R1', counterparty: '北岭设备合作方',
@@ -107,9 +138,9 @@ export function counterpartySections(packet: Packet): Section[] {
 
 export function loadDocket(storage: Storage): Docket {
   const saved = storage.getItem(storageKey)
-  if (!saved) return { reviews: [], deliveries: [], replies: [], dispatches: [] }
+  if (!saved) return { reviews: [], deliveries: [], replies: [], dispatches: [], resigns: [] }
   const docket = JSON.parse(saved) as Docket
-  return { ...docket, replies: docket.replies ?? [], dispatches: docket.dispatches ?? [] }
+  return { ...docket, replies: docket.replies ?? [], dispatches: docket.dispatches ?? [], resigns: docket.resigns ?? [] }
 }
 
 export function updateDocket(storage: Storage, change: (current: Docket) => void): Docket {

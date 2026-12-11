@@ -219,6 +219,11 @@
               class="link"
               :to="{ name: 'circulation', query: { contract: String(row['文档编号']) } }"
             >整理为送审材料</RouterLink>
+            <RouterLink
+              v-if="meta.key === 'archive' && row['文档代号']"
+              class="link"
+              :to="{ name: 'resign-archive', query: { archive: String(row.id) } }"
+            >续办补签</RouterLink>
           </td>
         </tr>
         <tr v-if="!rows.length">

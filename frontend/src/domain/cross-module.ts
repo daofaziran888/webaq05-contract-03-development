@@ -520,9 +520,38 @@ export function signingCompletesArchive(signingId: number): {
   }
 
   const archiveRows = listRows('archive')
-  const newId = Math.max(0, ...archiveRows.map((a) => Number(a.id) || 0)) + 1
   const docId = String(sign['文档编号'] ?? '')
   const signDate = String(sign['签署日期'] ?? '')
+
+  // 同一文档两笔签署都核准时，签署完成触发归档仍只产生较早一笔的档案；
+  // 补签不再单独归档，档案员从原档续办补签（补签档案办理视图）。
+  if (docId) {
+    const approvedSignings = signingRows
+      .filter((s) => String(s['文档编号'] ?? '') === docId && isApproved(s))
+      .sort(
+        (a, b) =>
+          String(a['签署日期'] ?? '').localeCompare(String(b['签署日期'] ?? '')) ||
+          Number(a.id) - Number(b.id),
+      )
+    const earliest = approvedSignings[0]
+    if (earliest && Number(earliest.id) !== Number(sign.id)) {
+      return {
+        created: false,
+        sign_date: signDate,
+        message: `文档 ${docId} 由较早的签署 #${earliest.id} 触发归档，补签请从原档续办`,
+      }
+    }
+  }
+  const triggerNote = `签署登记#${signingId}完成后自动触发归档`
+  if (archiveRows.some((a) => String(a['备注'] ?? '') === triggerNote)) {
+    return {
+      created: false,
+      sign_date: signDate,
+      message: `签署 #${signingId} 已触发过归档，不重复产生档案`,
+    }
+  }
+
+  const newId = Math.max(0, ...archiveRows.map((a) => Number(a.id) || 0)) + 1
 
   const archive: EntryRow = {
     id: newId,
@@ -535,7 +564,7 @@ export function signingCompletesArchive(signingId: number): {
     文档代号: docId,
     经手律师: String(sign['经手律师'] ?? ''),
     登记日期: new Date().toISOString().slice(0, 10),
-    备注: `签署登记#${signingId}完成后自动触发归档`,
+    备注: triggerNote,
   }
   saveRows('archive', [...archiveRows, archive])
 

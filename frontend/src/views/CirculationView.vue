@@ -122,7 +122,7 @@ import {
 } from '@/domain/material-circulation'
 import type { Docket, ReturnedEdit } from '@/domain/material-circulation'
 
-const docket = ref<Docket>({ reviews: [], deliveries: [], replies: [], dispatches: [] })
+const docket = ref<Docket>({ reviews: [], deliveries: [], replies: [], dispatches: [], resigns: [] })
 const route = useRoute()
 const input = ref('')
 const message = ref('')
